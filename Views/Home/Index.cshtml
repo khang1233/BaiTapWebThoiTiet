@@ -1,0 +1,214 @@
+@{
+    ViewData["Title"] = "Dự báo thời tiết";
+}
+
+<div class="row g-4 mt-2">
+    <!-- Left Column: Search, Weather Info, Forecast -->
+    <div class="col-lg-8">
+        
+        <!-- Search and Inputs Panel -->
+        <div class="glass-card p-4 mb-4">
+            <h4 class="mb-3 fw-bold"><i class="bi bi-search me-2 text-warning"></i>Tìm kiếm thời tiết</h4>
+            
+            <div class="row g-2 align-items-center">
+                <!-- City Name Input -->
+                <div class="col-md-7 col-12" id="cityInputContainer">
+                    <div class="glass-input-group">
+                        <i class="bi bi-search text-white-50 me-2"></i>
+                        <input type="text" id="citySearchInput" class="glass-input" placeholder="Nhập tên thành phố (ví dụ: Hà Nội, Paris, Tokyo...)" />
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="col-md-5 col-12 d-flex gap-2 justify-content-md-end">
+                    <button id="btnSearch" class="btn-glass-action flex-grow-1 justify-content-center" title="Tìm kiếm">
+                        <i class="bi bi-search"></i> Tìm kiếm
+                    </button>
+                    <button id="btnToggleCoord" class="btn-glass-action" title="Nhập Tọa độ">
+                        <i class="bi bi-geo-alt"></i> Tọa độ
+                    </button>
+                    <button id="btnGeo" class="btn-glass-action" title="Vị trí hiện tại">
+                        <i class="bi bi-compass"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Coordinates Expandable Box -->
+            <div id="coordBox" class="coord-box">
+                <div class="p-3 rounded-4 bg-black bg-opacity-20 border border-light border-opacity-10">
+                    <div class="row g-2">
+                        <div class="col-sm-5">
+                            <label class="form-label text-white-50 small mb-1">Vĩ độ (Latitude)</label>
+                            <div class="glass-input-group py-2">
+                                <input type="number" id="latInput" class="glass-input" step="any" placeholder="Ví dụ: 21.0285" />
+                            </div>
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label text-white-50 small mb-1">Kinh độ (Longitude)</label>
+                            <div class="glass-input-group py-2">
+                                <input type="number" id="lonInput" class="glass-input" step="any" placeholder="Ví dụ: 105.8542" />
+                            </div>
+                        </div>
+                        <div class="col-sm-2 d-flex align-items-end">
+                            <button id="btnSearchCoords" class="btn-glass-action w-100 justify-content-center py-2 mt-2 mt-sm-0">
+                                <i class="bi bi-arrow-right"></i> Xem
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Access Cities -->
+            <div class="mt-3">
+                <span class="text-white-50 small me-2"><i class="bi bi-lightning-fill text-warning"></i> Nhanh:</span>
+                <div class="d-inline-flex flex-wrap gap-2 mt-2 mt-sm-0">
+                    <a href="javascript:void(0)" class="city-tag" data-city="Hanoi"><i class="bi bi-geo-fill"></i> Hà Nội</a>
+                    <a href="javascript:void(0)" class="city-tag" data-city="Ho Chi Minh City"><i class="bi bi-geo-fill"></i> TP.HCM</a>
+                    <a href="javascript:void(0)" class="city-tag" data-city="Da Nang"><i class="bi bi-geo-fill"></i> Đà Nẵng</a>
+                    <a href="javascript:void(0)" class="city-tag" data-city="Hai Phong"><i class="bi bi-geo-fill"></i> Hải Phòng</a>
+                    <a href="javascript:void(0)" class="city-tag" data-city="Nha Trang"><i class="bi bi-geo-fill"></i> Nha Trang</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Notification Panel (Hidden by default) -->
+        <div id="weatherAlert" class="weather-alert mb-4 d-none">
+            <i class="bi bi-exclamation-triangle-fill fs-4 flex-shrink-0"></i>
+            <div id="alertMessage" class="flex-grow-1">Không tìm thấy địa điểm yêu cầu. Vui lòng kiểm tra lại.</div>
+            <button type="button" class="btn-close btn-close-white" aria-label="Close" onclick="hideAlert()"></button>
+        </div>
+
+        <!-- Loading Skeleton Loader (Shown during API calls) -->
+        <div id="weatherLoading" class="d-none">
+            <!-- Hero Skeleton -->
+            <div class="glass-card p-5 mb-4">
+                <div class="row">
+                    <div class="col-md-7">
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="skeleton skeleton-text" style="width: 40%"></div>
+                        <div class="skeleton skeleton-temp mt-4"></div>
+                        <div class="skeleton skeleton-text mt-3" style="width: 50%"></div>
+                    </div>
+                    <div class="col-md-5 d-flex justify-content-center align-items-center">
+                        <div class="skeleton skeleton-circle"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Parameters Skeleton -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-sm-3"><div class="glass-card p-4 skeleton" style="height: 120px"></div></div>
+                <div class="col-6 col-sm-3"><div class="glass-card p-4 skeleton" style="height: 120px"></div></div>
+                <div class="col-6 col-sm-3"><div class="glass-card p-4 skeleton" style="height: 120px"></div></div>
+                <div class="col-6 col-sm-3"><div class="glass-card p-4 skeleton" style="height: 120px"></div></div>
+            </div>
+        </div>
+
+        <!-- Main Active Weather Display -->
+        <div id="weatherDetails" class="d-none animate-fade-in">
+            <!-- Hero Banner Card -->
+            <div class="glass-card weather-hero-card mb-4">
+                <div class="row align-items-center">
+                    <div class="col-md-7">
+                        <div class="d-flex align-items-center mb-1">
+                            <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-20 px-2.5 py-1 mb-2 fw-semibold d-inline-flex align-items-center gap-1" id="weatherTimeLabel">
+                                <i class="bi bi-clock-fill"></i> Cập nhật lúc 08:30
+                            </span>
+                        </div>
+                        <h2 class="location-title text-white mb-1" id="locName">Hà Nội, VN</h2>
+                        <div class="text-white-50 mb-3 d-flex align-items-center gap-1" id="locCoords">
+                            <i class="bi bi-geo-alt-fill"></i> Tọa độ: 21.03, 105.85
+                        </div>
+                        
+                        <div class="d-flex align-items-center flex-wrap mt-4">
+                            <div class="temp-large text-white" id="currentTemp">
+                                28<span class="temp-unit">&deg;C</span>
+                            </div>
+                            <div class="ms-md-4 ms-3 border-start border-white border-opacity-10 ps-4 py-1">
+                                <div class="weather-desc text-white" id="weatherDesc">Trời quang mây tạnh</div>
+                                <div class="text-white-50 small mt-1" id="feelsLikeTemp">Cảm giác như: 31&deg;C</div>
+                                <div class="text-white-50 small mt-0.5" id="uvIndexLabel">Chỉ số UV: Thấp (1)</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-5 weather-illustration-container">
+                        <img id="weatherIcon" src="" alt="Weather Status Icon" class="weather-illustration" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parameters Grid (Humidity, Wind, Pressure, Cloudiness) -->
+            <div class="row g-3 mb-4">
+                <!-- Humidity -->
+                <div class="col-6 col-sm-3">
+                    <div class="glass-card param-card">
+                        <i class="bi bi-droplet-half param-icon text-info"></i>
+                        <span class="param-label">Độ ẩm</span>
+                        <span class="param-value" id="humidityVal">72%</span>
+                    </div>
+                </div>
+                <!-- Wind Speed -->
+                <div class="col-6 col-sm-3">
+                    <div class="glass-card param-card">
+                        <i class="bi bi-wind param-icon text-warning"></i>
+                        <span class="param-label">Tốc độ gió</span>
+                        <span class="param-value" id="windVal">14 km/h</span>
+                    </div>
+                </div>
+                <!-- Cloudiness -->
+                <div class="col-6 col-sm-3">
+                    <div class="glass-card param-card">
+                        <i class="bi bi-cloud-fill param-icon text-light"></i>
+                        <span class="param-label">Mật độ mây</span>
+                        <span class="param-value" id="cloudVal">20%</span>
+                    </div>
+                </div>
+                <!-- Visibility -->
+                <div class="col-6 col-sm-3">
+                    <div class="glass-card param-card">
+                        <i class="bi bi-eye-fill param-icon text-success"></i>
+                        <span class="param-label">Tầm nhìn</span>
+                        <span class="param-value" id="visibilityVal">10 km</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Forecast Container -->
+            <div class="glass-card p-4 mb-4">
+                <h4 class="mb-4 fw-bold text-white d-flex align-items-center">
+                    <i class="bi bi-calendar3 me-2 text-warning"></i>Dự báo thời tiết những ngày tới
+                </h4>
+                
+                <!-- Daily Grid -->
+                <div class="row g-3 justify-content-center" id="forecastGrid">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Sidebar (Favorites & History) -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 h-100 d-flex flex-column" style="min-height: 400px;">
+            <h4 class="mb-3 fw-bold text-white d-flex align-items-center">
+                <i class="bi bi-clock-history me-2 text-warning"></i>Lịch sử tìm kiếm
+            </h4>
+            <p class="text-white-50 small mb-3">Xem nhanh thông tin thời tiết các địa điểm bạn đã tìm kiếm gần đây.</p>
+            
+            <div id="historyList" class="d-flex flex-column gap-2 overflow-y-auto flex-grow-1" style="max-height: 450px;">
+                <!-- History Items injected here -->
+                <div class="text-center py-4 text-white-50" id="emptyHistoryMsg">
+                    <i class="bi bi-journal-bookmark fs-1 mb-2 d-block opacity-40"></i>
+                    Chưa có lịch sử tìm kiếm nào
+                </div>
+            </div>
+            
+            <div class="mt-4 pt-3 border-top border-light border-opacity-10 text-center">
+                <button id="btnClearHistory" class="btn btn-outline-danger btn-sm rounded-pill w-100 d-none">
+                    <i class="bi bi-trash3 me-1"></i> Xóa toàn bộ lịch sử
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
